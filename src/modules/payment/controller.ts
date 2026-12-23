@@ -28,7 +28,6 @@ export const webhookController = asyncHandler(async (req: Request, res: Response
 });
 
 export const refundPaymentController = asyncHandler(async (req: Request, res: Response) => {
-  const userId = (req as Request & { userId: string }).userId;
   const bookingId = getParam(req.params, "bookingId");
   await refundPayment(bookingId);
   return successResponse(res, null, "Payment refunded successfully");

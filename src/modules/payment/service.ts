@@ -3,9 +3,16 @@ import prisma from "../../lib/prisma.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { env } from "../../config/env.js";
 
-const stripe = new Stripe(env.STRIPE_SECRET_KEY, {
-  apiVersion: "2024-06-20",
-});
+const stripe = env.STRIPE_SECRET_KEY
+  ? new Stripe(env.STRIPE_SECRET_KEY)
+  : null;
+
+function getStripe() {
+  if (!stripe) {
+    throw ApiError.badRequest("Stripe is not configured");
+  }
+  return stripe;
+}
 
 export async function createCheckoutSession(userId: string, bookingId: string) {
   const booking = await prisma.booking.findUnique({
@@ -39,15 +46,15 @@ export async function createCheckoutSession(userId: string, bookingId: string) {
     where: { bookingId, status: "PENDING" },
   });
   if (existingPayment) {
-    const session = await stripe.checkout.sessions.retrieve(existingPayment.stripeSessionId);
+    const session = await getStripe().checkout.sessions.retrieve(existingPayment.stripeSessionId);
     if (session.url) {
       return { url: session.url, sessionId: existingPayment.stripeSessionId };
     }
   }
 
-  const session = await stripe.checkout.sessions.create({
+  const stripeClient = getStripe();
+  const session = await stripeClient.checkout.sessions.create({
     mode: "payment",
-    payment_method_types: ["card"],
     line_items: [
       {
         price_data: {
@@ -90,11 +97,16 @@ export async function createCheckoutSession(userId: string, bookingId: string) {
 
 export async function handleWebhook(payload: Buffer, signature: string) {
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET;
+  if (!webhookSecret) {
+    throw ApiError.badRequest("Stripe webhook secret not configured");
+  }
+
+  const stripeClient = getStripe();
   let event: Stripe.Event;
 
   try {
-    event = stripe.webhooks.constructEvent(payload, signature, webhookSecret);
-  } catch (err) {
+    event = stripeClient.webhooks.constructEvent(payload, signature, webhookSecret);
+  } catch {
     throw ApiError.badRequest("Webhook signature verification failed");
   }
 
@@ -193,7 +205,8 @@ export async function refundPayment(bookingId: string) {
     throw ApiError.badRequest("No successful payment to refund");
   }
 
-  const refund = await stripe.refunds.create({
+  const stripeClient = getStripe();
+  const refund = await stripeClient.refunds.create({
     payment_intent: payment.stripeSessionId,
   });
 
