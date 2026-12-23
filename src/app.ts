@@ -7,6 +7,7 @@ import { env } from './config/env.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { healthRouter } from './modules/health/routes.js';
 import { authRouter } from './modules/auth/routes.js';
+import { turfRouter } from './modules/turf/routes.js';
 
 const app = express();
 
@@ -28,6 +29,7 @@ const authLimiter = rateLimit({
 
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authLimiter, authRouter);
+app.use('/api/turfs', turfRouter);
 
 app.use((_req, _res, next) => {
   next(new Error('Route not found'));
