@@ -8,6 +8,8 @@ import { errorHandler } from './middlewares/errorHandler.js';
 import { healthRouter } from './modules/health/routes.js';
 import { authRouter } from './modules/auth/routes.js';
 import { turfRouter } from './modules/turf/routes.js';
+import { bookingRouter } from './modules/booking/routes.js';
+import { paymentRouter } from './modules/payment/routes.js';
 
 const app = express();
 
@@ -30,6 +32,8 @@ const authLimiter = rateLimit({
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authLimiter, authRouter);
 app.use('/api/turfs', turfRouter);
+app.use('/api/bookings', bookingRouter);
+app.use('/api/payments', paymentRouter);
 
 app.use((_req, _res, next) => {
   next(new Error('Route not found'));
