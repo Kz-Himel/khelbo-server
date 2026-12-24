@@ -210,18 +210,29 @@ async function handleExpiredSession(session: Stripe.Checkout.Session) {
   });
 }
 
-export async function refundPayment(bookingId: string) {
+export async function refundPayment(bookingId: string, requester: { id: string; role: string }) {
   const payment = await prisma.payment.findUnique({
     where: { bookingId },
+    include: { booking: { select: { turf: { select: { ownerId: true } } } } },
   });
 
   if (!payment || payment.status !== "SUCCEEDED") {
     throw ApiError.badRequest("No successful payment to refund");
   }
 
+  if (requester.role !== "ADMIN" && payment.booking?.turf.ownerId !== requester.id) {
+    throw ApiError.forbidden("Not authorized to refund this payment");
+  }
+
   const stripeClient = getStripe();
+  const session = await stripeClient.checkout.sessions.retrieve(payment.stripeSessionId);
+  const paymentIntent = session.payment_intent;
+  if (!paymentIntent || typeof paymentIntent !== "string") {
+    throw ApiError.badRequest("Payment intent not found for this booking");
+  }
+
   const refund = await stripeClient.refunds.create({
-    payment_intent: payment.stripeSessionId,
+    payment_intent: paymentIntent,
   });
 
   await prisma.$transaction(async (tx) => {

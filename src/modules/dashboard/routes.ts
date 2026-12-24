@@ -43,21 +43,39 @@ dashboardRouter.get("/admin/users", verifyAdmin, validate(adminUsersQuerySchema)
 dashboardRouter.get("/admin/payments", verifyAdmin, validate(adminPaymentsQuerySchema), getAdminPaymentsController);
 
 dashboardRouter.patch("/admin/users/:id/role", verifyAdmin, asyncHandler(async (req: Request, res: Response) => {
+  const bodySchema = z.object({ role: z.enum(["PLAYER", "OWNER", "ADMIN"]) });
+  const parsed = bodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    const errors: Record<string, string[]> = {};
+    for (const e of parsed.error.issues) {
+      const path = e.path.join(".");
+      errors[path] = [...(errors[path] || []), e.message];
+    }
+    return errorResponse(res, "Validation failed", 400, errors);
+  }
   const adminId = (req as Request & { userId: string }).userId;
-  const userId = req.params.id as string;
-  const { role } = req.body;
+  const userId = z.string().cuid().parse(req.params.id);
   const { updateUserRole } = await import("./service.js");
-  const user = await updateUserRole(adminId, userId, role);
+  const user = await updateUserRole(adminId, userId, parsed.data.role);
   return successResponse(res, user, "User role updated successfully");
 }));
 
 dashboardRouter.patch("/admin/users/:id/block", verifyAdmin, asyncHandler(async (req: Request, res: Response) => {
+  const bodySchema = z.object({ isBlocked: z.boolean() });
+  const parsed = bodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    const errors: Record<string, string[]> = {};
+    for (const e of parsed.error.issues) {
+      const path = e.path.join(".");
+      errors[path] = [...(errors[path] || []), e.message];
+    }
+    return errorResponse(res, "Validation failed", 400, errors);
+  }
   const adminId = (req as Request & { userId: string }).userId;
-  const userId = req.params.id as string;
-  const { isBlocked } = req.body;
+  const userId = z.string().cuid().parse(req.params.id);
   const { toggleUserBlock } = await import("./service.js");
-  const user = await toggleUserBlock(adminId, userId, isBlocked);
-  return successResponse(res, user, isBlocked ? "User blocked successfully" : "User unblocked successfully");
+  const user = await toggleUserBlock(adminId, userId, parsed.data.isBlocked);
+  return successResponse(res, user, parsed.data.isBlocked ? "User blocked successfully" : "User unblocked successfully");
 }));
 
 export default dashboardRouter;

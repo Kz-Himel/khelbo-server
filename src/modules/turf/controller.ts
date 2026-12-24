@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { successResponse } from "../../utils/response.js";
+import { ApiError } from "../../utils/ApiError.js";
 import {
   createTurf,
   getTurfById,
@@ -67,36 +68,68 @@ export const listTurfsController = asyncHandler(async (req: Request, res: Respon
   if (search) filters.search = search;
   if (sportType) filters.sportType = sportType as "FOOTBALL" | "BADMINTON" | "CRICKET";
   if (location) filters.location = location;
-  if (minPrice) filters.minPrice = Number(minPrice);
-  if (maxPrice) filters.maxPrice = Number(maxPrice);
-  if (isActive !== undefined) filters.isActive = isActive === "true";
-  if (sortBy) filters.sortBy = sortBy as "pricePerHour" | "createdAt" | "name";
-  if (sortOrder) filters.sortOrder = sortOrder as "asc" | "desc";
-  if (page) filters.page = Number(page);
-  if (limit) filters.limit = Number(limit);
+  if (minPrice) {
+    const value = Number(minPrice);
+    if (!Number.isFinite(value) || value < 0) throw ApiError.badRequest("minPrice must be a non-negative number");
+    filters.minPrice = value;
+  }
+  if (maxPrice) {
+    const value = Number(maxPrice);
+    if (!Number.isFinite(value) || value < 0) throw ApiError.badRequest("maxPrice must be a non-negative number");
+    filters.maxPrice = value;
+  }
+  if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) {
+    throw ApiError.badRequest("minPrice cannot be greater than maxPrice");
+  }
+  if (isActive !== undefined) {
+    // Public listing only exposes active turfs.
+    filters.isActive = true;
+  }
+  if (sortBy) {
+    if (!["pricePerHour", "createdAt", "name"].includes(sortBy)) {
+      throw ApiError.badRequest("Invalid sortBy value");
+    }
+    filters.sortBy = sortBy as "pricePerHour" | "createdAt" | "name";
+  }
+  if (sortOrder) {
+    if (!["asc", "desc"].includes(sortOrder)) {
+      throw ApiError.badRequest("Invalid sortOrder value");
+    }
+    filters.sortOrder = sortOrder as "asc" | "desc";
+  }
+  if (page) {
+    const value = Number(page);
+    if (!Number.isInteger(value) || value < 1) throw ApiError.badRequest("page must be a positive integer");
+    filters.page = value;
+  }
+  if (limit) {
+    const value = Number(limit);
+    if (!Number.isInteger(value) || value < 1 || value > 50) throw ApiError.badRequest("limit must be between 1 and 50");
+    filters.limit = value;
+  }
 
   const result = await getTurfs(filters);
   return successResponse(res, result);
 });
 
 export const updateTurfController = asyncHandler(async (req: Request, res: Response) => {
-  const userId = (req as Request & { userId: string }).userId;
+  const user = (req as Request & { user: { id: string; role: string } }).user;
   const id = getParam(req.params, "id");
-  const turf = await updateTurf(id, userId, req.body);
+  const turf = await updateTurf(id, user.id, req.body, user.role);
   return successResponse(res, turf, "Turf updated successfully");
 });
 
 export const deleteTurfController = asyncHandler(async (req: Request, res: Response) => {
-  const userId = (req as Request & { userId: string }).userId;
+  const user = (req as Request & { user: { id: string; role: string } }).user;
   const id = getParam(req.params, "id");
-  await deleteTurf(id, userId);
+  await deleteTurf(id, user.id, user.role);
   return successResponse(res, null, "Turf deleted successfully");
 });
 
 export const deactivateTurfController = asyncHandler(async (req: Request, res: Response) => {
-  const userId = (req as Request & { userId: string }).userId;
+  const user = (req as Request & { user: { id: string; role: string } }).user;
   const id = getParam(req.params, "id");
-  const turf = await deactivateTurf(id, userId);
+  const turf = await deactivateTurf(id, user.id, user.role);
   return successResponse(res, turf, "Turf deactivated successfully");
 });
 
@@ -110,8 +143,12 @@ export const getAvailableSlotsController = asyncHandler(async (req: Request, res
   const turfId = getParam(req.params, "turfId");
   const date = getQueryValue(req, "date");
   if (!date) {
-    throw new Error("Date parameter is required");
+    throw ApiError.badRequest("Date parameter is required");
   }
-  const result = await getAvailableSlots(turfId, new Date(date));
+  const parsedDate = new Date(`${date}T00:00:00.000Z`);
+  if (Number.isNaN(parsedDate.getTime())) {
+    throw ApiError.badRequest("Invalid date");
+  }
+  const result = await getAvailableSlots(turfId, parsedDate);
   return successResponse(res, result);
 });

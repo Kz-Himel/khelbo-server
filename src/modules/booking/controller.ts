@@ -34,8 +34,9 @@ export const getMyBookingsController = asyncHandler(async (req: Request, res: Re
 });
 
 export const getBookingController = asyncHandler(async (req: Request, res: Response) => {
+  const user = (req as Request & { user: { id: string; role: string } }).user;
   const id = getParam(req.params, "id");
-  const booking = await getBookingById(id);
+  const booking = await getBookingById(id, user.id, user.role);
   return successResponse(res, booking);
 });
 

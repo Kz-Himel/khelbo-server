@@ -70,13 +70,24 @@ export async function createBooking(userId: string, data: {
 }
 
 export async function getUserBookings(userId: string, role: string) {
-  if (role === "OWNER" || role === "ADMIN") {
+  if (role === "ADMIN") {
+    return prisma.booking.findMany({
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+        turf: { select: { id: true, name: true, location: true, sportType: true, pricePerHour: true } },
+        payment: true,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
+  if (role === "OWNER") {
     return prisma.booking.findMany({
       where: {
         turf: { ownerId: userId },
       },
       include: {
-        user: { select: { id: true, name: true, email: true, phone: true } },
+        user: { select: { id: true, name: true, email: true } },
         turf: { select: { id: true, name: true, location: true, sportType: true, pricePerHour: true } },
         payment: true,
       },
@@ -94,17 +105,20 @@ export async function getUserBookings(userId: string, role: string) {
   });
 }
 
-export async function getBookingById(id: string) {
+export async function getBookingById(id: string, requesterId?: string, role?: string) {
   const booking = await prisma.booking.findUnique({
     where: { id },
     include: {
-      user: { select: { id: true, name: true, email: true, phone: true } },
+      user: { select: { id: true, name: true, email: true } },
       turf: { select: { id: true, name: true, location: true, sportType: true, pricePerHour: true, ownerId: true } },
       payment: true,
     },
   });
   if (!booking) {
     throw ApiError.notFound("Booking not found");
+  }
+  if (requesterId && role !== "ADMIN" && booking.userId !== requesterId && booking.turf.ownerId !== requesterId) {
+    throw ApiError.forbidden("Not authorized to view this booking");
   }
   return booking;
 }

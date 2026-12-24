@@ -35,7 +35,7 @@ export async function createTurf(ownerId: string, data: {
 export async function getTurfById(id: string) {
   const turf = await prisma.turf.findUnique({
     where: { id },
-    include: { owner: { select: { id: true, name: true, email: true } } },
+    include: { owner: { select: { id: true, name: true } } },
   });
   if (!turf) {
     throw ApiError.notFound("Turf not found");
@@ -120,12 +120,12 @@ export async function updateTurf(id: string, ownerId: string, data: {
   imageUrls?: string[];
   description?: string;
   isActive?: boolean;
-}) {
+}, role?: string) {
   const turf = await prisma.turf.findUnique({ where: { id } });
   if (!turf) {
     throw ApiError.notFound("Turf not found");
   }
-  if (turf.ownerId !== ownerId) {
+  if (role !== "ADMIN" && turf.ownerId !== ownerId) {
     throw ApiError.forbidden("Not authorized to update this turf");
   }
 
@@ -152,7 +152,7 @@ export async function updateTurf(id: string, ownerId: string, data: {
   return updated;
 }
 
-export async function deleteTurf(id: string, ownerId: string) {
+export async function deleteTurf(id: string, ownerId: string, role?: string) {
   const turf = await prisma.turf.findUnique({
     where: { id },
     include: { bookings: { where: { status: { in: ["PENDING", "PAID", "APPROVED", "COMPLETED"] } } } },
@@ -160,7 +160,7 @@ export async function deleteTurf(id: string, ownerId: string) {
   if (!turf) {
     throw ApiError.notFound("Turf not found");
   }
-  if (turf.ownerId !== ownerId) {
+  if (role !== "ADMIN" && turf.ownerId !== ownerId) {
     throw ApiError.forbidden("Not authorized to delete this turf");
   }
   if (turf.bookings.length > 0) {
@@ -171,12 +171,12 @@ export async function deleteTurf(id: string, ownerId: string) {
   return { success: true };
 }
 
-export async function deactivateTurf(id: string, ownerId: string) {
+export async function deactivateTurf(id: string, ownerId: string, role?: string) {
   const turf = await prisma.turf.findUnique({ where: { id } });
   if (!turf) {
     throw ApiError.notFound("Turf not found");
   }
-  if (turf.ownerId !== ownerId) {
+  if (role !== "ADMIN" && turf.ownerId !== ownerId) {
     throw ApiError.forbidden("Not authorized to deactivate this turf");
   }
 

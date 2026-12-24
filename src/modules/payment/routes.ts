@@ -1,4 +1,3 @@
-import express from "express";
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { z } from "zod";
 import { asyncHandler } from "../../utils/asyncHandler.js";
@@ -37,8 +36,8 @@ paymentRouter.get("/my-payments", verifyTokenMiddleware, getMyPaymentsController
 
 paymentRouter.post("/checkout", verifyTokenMiddleware, validate(createCheckoutSessionSchema), createCheckoutSessionController);
 
-paymentRouter.post("/webhook", express.raw({ type: "application/json" }), webhookController);
+paymentRouter.post("/webhook", webhookController);
 
-paymentRouter.post("/:bookingId/refund", verifyTokenMiddleware, verifyOwner, refundPaymentController);
+paymentRouter.post("/:bookingId/refund", verifyTokenMiddleware, verifyOwner, validate(z.object({ params: z.object({ bookingId: z.string().cuid() }) })), refundPaymentController);
 
 export default paymentRouter;

@@ -39,8 +39,8 @@ const validate = (schema: z.ZodSchema<{ body?: unknown; params?: unknown; query?
 
 turfRouter.get("/", listTurfsController);
 turfRouter.get("/my-turfs", verifyTokenMiddleware, verifyOwner, getMyTurfsController);
-turfRouter.get("/:id", getTurfController);
-turfRouter.get("/:turfId/slots", getAvailableSlotsController);
+turfRouter.get("/:id", validate(turfIdSchema), getTurfController);
+turfRouter.get("/:turfId/slots", validate(z.object({ params: z.object({ turfId: z.string().cuid() }), query: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }) })), getAvailableSlotsController);
 
 turfRouter.post("/", verifyTokenMiddleware, verifyOwner, validate(createTurfSchema), createTurfController);
 turfRouter.patch("/:id", verifyTokenMiddleware, verifyOwner, validate(updateTurfSchema), updateTurfController);

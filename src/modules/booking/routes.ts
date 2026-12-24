@@ -41,7 +41,7 @@ bookingRouter.use(verifyTokenMiddleware);
 
 bookingRouter.post("/", validate(createBookingSchema), createBookingController);
 bookingRouter.get("/", getMyBookingsController);
-bookingRouter.get("/:id", getBookingController);
+bookingRouter.get("/:id", validate(bookingIdSchema), getBookingController);
 bookingRouter.patch("/:id", validate(updateBookingSchema), updateBookingController);
 bookingRouter.post("/:id/cancel", validate(bookingIdSchema), cancelBookingController);
 bookingRouter.delete("/:id", validate(bookingIdSchema), deleteBookingController);
