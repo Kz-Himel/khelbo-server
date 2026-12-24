@@ -14,6 +14,20 @@ function getStripe() {
   return stripe;
 }
 
+export async function getUserPayments(userId: string) {
+  return prisma.payment.findMany({
+    where: { userId },
+    include: {
+      booking: {
+        include: {
+          turf: { select: { id: true, name: true, location: true, sportType: true } },
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
 export async function createCheckoutSession(userId: string, bookingId: string) {
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },

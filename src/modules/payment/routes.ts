@@ -8,6 +8,7 @@ import {
   createCheckoutSessionController,
   webhookController,
   refundPaymentController,
+  getMyPaymentsController,
 } from "./controller.js";
 import { createCheckoutSessionSchema } from "./validation.js";
 
@@ -31,6 +32,8 @@ const validate = (schema: z.ZodSchema<{ body?: unknown; params?: unknown }>) => 
     next(err);
   }
 });
+
+paymentRouter.get("/my-payments", verifyTokenMiddleware, getMyPaymentsController);
 
 paymentRouter.post("/checkout", verifyTokenMiddleware, validate(createCheckoutSessionSchema), createCheckoutSessionController);
 

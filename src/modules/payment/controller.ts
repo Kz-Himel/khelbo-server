@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { successResponse } from "../../utils/response.js";
-import { createCheckoutSession, handleWebhook, refundPayment } from "./service.js";
+import { createCheckoutSession, handleWebhook, refundPayment, getUserPayments } from "./service.js";
 
 function getParam(params: Request["params"], key: string): string {
   const value = params[key];
@@ -25,6 +25,12 @@ export const webhookController = asyncHandler(async (req: Request, res: Response
   const payload = req.body as Buffer;
   const result = await handleWebhook(payload, signature);
   return successResponse(res, result);
+});
+
+export const getMyPaymentsController = asyncHandler(async (req: Request, res: Response) => {
+  const userId = (req as Request & { userId: string }).userId;
+  const payments = await getUserPayments(userId);
+  return successResponse(res, payments);
 });
 
 export const refundPaymentController = asyncHandler(async (req: Request, res: Response) => {

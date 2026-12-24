@@ -10,6 +10,7 @@ import { authRouter } from './modules/auth/routes.js';
 import { turfRouter } from './modules/turf/routes.js';
 import { bookingRouter } from './modules/booking/routes.js';
 import { paymentRouter } from './modules/payment/routes.js';
+import { dashboardRouter } from './modules/dashboard/routes.js';
 
 const app = express();
 
@@ -34,6 +35,7 @@ app.use('/api/auth', authLimiter, authRouter);
 app.use('/api/turfs', turfRouter);
 app.use('/api/bookings', bookingRouter);
 app.use('/api/payments', paymentRouter);
+app.use('/api/dashboard', dashboardRouter);
 
 app.use((_req, _res, next) => {
   next(new Error('Route not found'));
