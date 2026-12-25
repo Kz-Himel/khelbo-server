@@ -82,8 +82,8 @@ export async function createCheckoutSession(userId: string, bookingId: string) {
         quantity: 1,
       },
     ],
-    success_url: `${env.FRONTEND_URL}/booking/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${env.FRONTEND_URL}/booking/cancel`,
+    success_url: `${env.FRONTEND_URL}/booking/success?booking_id=${booking.id}&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${env.FRONTEND_URL}/booking/cancel?booking_id=${booking.id}`,
     expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
     metadata: {
       bookingId: booking.id,
